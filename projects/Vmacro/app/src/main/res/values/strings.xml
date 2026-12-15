@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Vmacro</string>
+    <string name="accessibility_description">Vmacro использует службу специальных возможностей только для отправки двух касаний в выбранной пользователем зоне. Содержимое экрана не считывается.</string>
+</resources>
