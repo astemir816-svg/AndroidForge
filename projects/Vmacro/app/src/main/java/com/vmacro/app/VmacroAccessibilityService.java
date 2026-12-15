@@ -238,27 +238,48 @@ public class VmacroAccessibilityService extends AccessibilityService {
 
     private void updateZoneTouchability() {
         if (zoneView == null || zoneParams == null || placing) return;
-        zoneParams.flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_SPLIT_TOUCH;
+        zoneParams.flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN;
         if (!enabled) zoneParams.flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
         try { windowManager.updateViewLayout(zoneView, zoneParams); } catch (Exception ignored) { }
     }
 
     private void setZoneTemporarilyTouchable(boolean touchable) {
         if (zoneView == null || zoneParams == null) return;
-        zoneParams.flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_SPLIT_TOUCH;
+        zoneParams.flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN;
         if (!touchable || !enabled) zoneParams.flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
         try { windowManager.updateViewLayout(zoneView, zoneParams); } catch (Exception ignored) { }
     }
 
-    private void dispatchDoubleTap(float x, float y) {
-        Path first = new Path();
-        first.moveTo(x, y);
-        Path second = new Path();
-        second.moveTo(x, y);
+    private GestureDescription createTapGesture(float x, float y) {
+        Path path = new Path();
+        path.moveTo(x, y);
         GestureDescription.Builder builder = new GestureDescription.Builder();
-        builder.addStroke(new GestureDescription.StrokeDescription(first, 0, 45));
-        builder.addStroke(new GestureDescription.StrokeDescription(second, 115, 45));
-        dispatchOverlayGesture(builder.build());
+        builder.addStroke(new GestureDescription.StrokeDescription(path, 0, 75));
+        return builder.build();
+    }
+
+    private void dispatchDoubleTap(float x, float y) {
+        setZoneTemporarilyTouchable(false);
+        boolean accepted = false;
+        try {
+            accepted = dispatchGesture(createTapGesture(x, y), new GestureResultCallback() {
+                @Override public void onCompleted(GestureDescription gestureDescription) {
+                    boolean secondAccepted = dispatchGesture(createTapGesture(x, y), new GestureResultCallback() {
+                        @Override public void onCompleted(GestureDescription secondGesture) {
+                            setZoneTemporarilyTouchable(true);
+                        }
+                        @Override public void onCancelled(GestureDescription secondGesture) {
+                            setZoneTemporarilyTouchable(true);
+                        }
+                    }, null);
+                    if (!secondAccepted) setZoneTemporarilyTouchable(true);
+                }
+                @Override public void onCancelled(GestureDescription gestureDescription) {
+                    setZoneTemporarilyTouchable(true);
+                }
+            }, null);
+        } catch (Exception ignored) { }
+        if (!accepted) setZoneTemporarilyTouchable(true);
     }
 
     private void dispatchSingleTap(float x, float y) {
@@ -292,7 +313,7 @@ public class VmacroAccessibilityService extends AccessibilityService {
         WindowManager.LayoutParams p = new WindowManager.LayoutParams(
                 width, height,
                 WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_SPLIT_TOUCH,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
                 PixelFormat.TRANSLUCENT);
         p.gravity = Gravity.TOP | Gravity.LEFT;
         return p;
@@ -317,11 +338,7 @@ public class VmacroAccessibilityService extends AccessibilityService {
         private long downTime;
         private boolean moved;
         private final Path motionPath = new Path();
-        private int primaryPointerId = -1;
-        private int secondaryPointerId = -1;
-        private float secondaryDownRawX, secondaryDownRawY;
-        private long secondaryDownTime;
-        private boolean secondaryMoved;
+        private boolean multiTouch;
 
         ZoneView(Context context) {
             super(context);
@@ -349,53 +366,6 @@ public class VmacroAccessibilityService extends AccessibilityService {
             }
         }
 
-        private float rawX(MotionEvent event, int index) {
-            return event.getX(index) + (event.getRawX() - event.getX());
-        }
-
-        private float rawY(MotionEvent event, int index) {
-            return event.getY(index) + (event.getRawY() - event.getY());
-        }
-
-        private boolean isInsideCircle(float x, float y) {
-            return Math.hypot(x - getWidth() / 2f, y - getHeight() / 2f)
-                    <= Math.min(getWidth(), getHeight()) / 2f - dp(6);
-        }
-
-        private void finishPrimary(MotionEvent event, int index) {
-            float x = rawX(event, index);
-            float y = rawY(event, index);
-            float localX = event.getX(index);
-            float localY = event.getY(index);
-            float dx = x - downRawX;
-            float dy = y - downRawY;
-            long duration = SystemClock.uptimeMillis() - downTime;
-            motionPath.lineTo(x, y);
-            if (Math.hypot(dx, dy) <= dp(18) && duration < 450) {
-                if (isInsideCircle(localX, localY) && enabled) dispatchDoubleTap(x, y);
-                else dispatchSingleTap(x, y);
-            } else {
-                dispatchForwardedPath(motionPath, duration);
-            }
-        }
-
-        private void finishSecondary(MotionEvent event, int index) {
-            float x = rawX(event, index);
-            float y = rawY(event, index);
-            float localX = event.getX(index);
-            float localY = event.getY(index);
-            long duration = SystemClock.uptimeMillis() - secondaryDownTime;
-            boolean tap = !secondaryMoved
-                    && Math.hypot(x - secondaryDownRawX, y - secondaryDownRawY) <= dp(18)
-                    && duration < 450;
-            if (tap) {
-                if (isInsideCircle(localX, localY) && enabled) dispatchDoubleTap(x, y);
-                else dispatchSingleTap(x, y);
-            }
-            secondaryPointerId = -1;
-            secondaryMoved = false;
-        }
-
         @Override public boolean onTouchEvent(MotionEvent event) {
             if (placing) {
                 switch (event.getActionMasked()) {
@@ -417,81 +387,48 @@ public class VmacroAccessibilityService extends AccessibilityService {
                 return true;
             }
 
-            int action = event.getActionMasked();
-            if (action == MotionEvent.ACTION_DOWN) {
-                primaryPointerId = event.getPointerId(0);
-                downRawX = event.getRawX();
-                downRawY = event.getRawY();
-                downTime = SystemClock.uptimeMillis();
-                moved = false;
-                secondaryPointerId = -1;
-                motionPath.reset();
-                motionPath.moveTo(downRawX, downRawY);
-                return true;
-            }
-
-            if (action == MotionEvent.ACTION_POINTER_DOWN) {
-                int index = event.getActionIndex();
-                if (secondaryPointerId == -1 && event.getPointerId(index) != primaryPointerId) {
-                    secondaryPointerId = event.getPointerId(index);
-                    secondaryDownRawX = rawX(event, index);
-                    secondaryDownRawY = rawY(event, index);
-                    secondaryDownTime = SystemClock.uptimeMillis();
-                    secondaryMoved = false;
-                }
-                return true;
-            }
-
-            if (action == MotionEvent.ACTION_MOVE) {
-                if (primaryPointerId != -1) {
-                    int index = event.findPointerIndex(primaryPointerId);
-                    if (index >= 0) {
-                        float x = rawX(event, index);
-                        float y = rawY(event, index);
-                        if (Math.hypot(x - downRawX, y - downRawY) > dp(18)) moved = true;
-                        motionPath.lineTo(x, y);
+            switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    downRawX = event.getRawX();
+                    downRawY = event.getRawY();
+                    downTime = SystemClock.uptimeMillis();
+                    moved = false;
+                    multiTouch = false;
+                    motionPath.reset();
+                    motionPath.moveTo(downRawX, downRawY);
+                    return true;
+                case MotionEvent.ACTION_POINTER_DOWN:
+                    // Do not inject a synthetic gesture while another finger is down:
+                    // Android dispatchGesture() would cancel the active game gesture.
+                    multiTouch = true;
+                    return true;
+                case MotionEvent.ACTION_MOVE:
+                    if (multiTouch) return true;
+                    if (Math.hypot(event.getRawX() - downRawX, event.getRawY() - downRawY) > dp(18)) moved = true;
+                    motionPath.lineTo(event.getRawX(), event.getRawY());
+                    return true;
+                case MotionEvent.ACTION_UP:
+                    if (multiTouch) {
+                        multiTouch = false;
+                        return true;
                     }
-                }
-                if (secondaryPointerId != -1) {
-                    int index = event.findPointerIndex(secondaryPointerId);
-                    if (index >= 0) {
-                        float x = rawX(event, index);
-                        float y = rawY(event, index);
-                        if (Math.hypot(x - secondaryDownRawX, y - secondaryDownRawY) > dp(18)) secondaryMoved = true;
+                    float dx = event.getRawX() - downRawX;
+                    float dy = event.getRawY() - downRawY;
+                    boolean insideCircle = Math.hypot(event.getX() - getWidth() / 2f, event.getY() - getHeight() / 2f)
+                            <= Math.min(getWidth(), getHeight()) / 2f - dp(6);
+                    long duration = SystemClock.uptimeMillis() - downTime;
+                    motionPath.lineTo(event.getRawX(), event.getRawY());
+                    if (Math.hypot(dx, dy) <= dp(18) && duration < 450) {
+                        if (insideCircle && enabled) dispatchDoubleTap(event.getRawX(), event.getRawY());
+                        else dispatchSingleTap(event.getRawX(), event.getRawY());
+                    } else {
+                        dispatchForwardedPath(motionPath, duration);
                     }
-                }
-                return true;
-            }
-
-            if (action == MotionEvent.ACTION_POINTER_UP) {
-                int index = event.getActionIndex();
-                int pointerId = event.getPointerId(index);
-                if (pointerId == secondaryPointerId) {
-                    finishSecondary(event, index);
-                } else if (pointerId == primaryPointerId) {
-                    finishPrimary(event, index);
-                    primaryPointerId = -1;
-                }
-                return true;
-            }
-
-            if (action == MotionEvent.ACTION_UP) {
-                int index = 0;
-                int pointerId = event.getPointerId(index);
-                if (pointerId == secondaryPointerId) finishSecondary(event, index);
-                else if (pointerId == primaryPointerId) finishPrimary(event, index);
-                primaryPointerId = -1;
-                secondaryPointerId = -1;
-                return true;
-            }
-
-            if (action == MotionEvent.ACTION_CANCEL) {
-                primaryPointerId = -1;
-                secondaryPointerId = -1;
-                moved = false;
-                secondaryMoved = false;
-                motionPath.reset();
-                return true;
+                    return true;
+                case MotionEvent.ACTION_CANCEL:
+                    multiTouch = false;
+                    motionPath.reset();
+                    return true;
             }
             return true;
         }
