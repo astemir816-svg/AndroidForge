@@ -1,0 +1,11 @@
+{
+  "type": "preload-native",
+  "name": "Brykin Visuals",
+  "author": "Brykin",
+  "description": "Visual customization modules for LeviLauncher.",
+  "version": "0.1.0",
+  "entry": "libBrykinVisuals.so",
+  "icon": "icon.png",
+  "overwrite_files": [],
+  "overwrite_folders": []
+}
