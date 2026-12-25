@@ -1,0 +1,123 @@
+#include <pl/Mod.hpp>
+#include <pl/ModMenu.hpp>
+
+#include <array>
+#include <atomic>
+#include <string>
+#include <string_view>
+
+namespace {
+constexpr const char* kModId = "brykin_visuals";
+
+enum ModuleIndex : std::size_t {
+    HitEffects, TimeChanger, WorldParticles, EnchantedAppleColor,
+    GoldenAppleColor, BlockOutline, PlayerOutline, ModuleCount
+};
+
+constexpr std::array<std::string_view, ModuleCount> kModuleIds = {
+    "brykin_visuals.hit_effects", "brykin_visuals.time_changer",
+    "brykin_visuals.world_particles", "brykin_visuals.enchanted_apple_color",
+    "brykin_visuals.golden_apple_color", "brykin_visuals.block_outline",
+    "brykin_visuals.player_outline"
+};
+std::array<std::atomic_bool, ModuleCount> g_enabled{};
+
+void registerModules() {
+    using pl::modmenu::ConfigType;
+    {
+        pl::modmenu::ModuleBuilder b(std::string(kModuleIds[HitEffects]), "Hit Effects");
+        b.modId(kModId).description("Настройка визуальных частиц при попадании.")
+            .defaultEnabled(false)
+            .config("color", "Цвет", ConfigType::Color, "#FF4D8D")
+            .config("style", "Тип эффекта", ConfigType::Radio, "0", "0", "3")
+            .config("intensity", "Интенсивность", ConfigType::SliderFloat, "1.0", "0.1", "3.0")
+            .onToggle([](std::string_view, bool v) { g_enabled[HitEffects].store(v); })
+            .registerModule();
+    }
+    {
+        pl::modmenu::ModuleBuilder b(std::string(kModuleIds[TimeChanger]), "Time Changer");
+        b.modId(kModId).description("Настройка времени суток.")
+            .defaultEnabled(false)
+            .config("mode", "Режим", ConfigType::Radio, "0", "0", "4")
+            .config("manual_time", "Ручное время", ConfigType::SliderInt, "6000", "0", "24000")
+            .config("smooth", "Плавная смена", ConfigType::Toggle, "true")
+            .onToggle([](std::string_view, bool v) { g_enabled[TimeChanger].store(v); })
+            .registerModule();
+    }
+    {
+        pl::modmenu::ModuleBuilder b(std::string(kModuleIds[WorldParticles]), "World Particles");
+        b.modId(kModId).description("Декоративные частицы окружающего мира.")
+            .defaultEnabled(false)
+            .config("color", "Цвет", ConfigType::Color, "#66CCFF")
+            .config("style", "Тип частиц", ConfigType::Radio, "0", "0", "3")
+            .config("amount", "Количество", ConfigType::SliderInt, "20", "1", "100")
+            .config("distance", "Дальность", ConfigType::SliderFloat, "16", "4", "48")
+            .onToggle([](std::string_view, bool v) { g_enabled[WorldParticles].store(v); })
+            .registerModule();
+    }
+    {
+        pl::modmenu::ModuleBuilder b(std::string(kModuleIds[EnchantedAppleColor]), "Enchanted Apple Color");
+        b.modId(kModId).description("Цвет текстуры самого зачарованного золотого яблока.")
+            .defaultEnabled(false)
+            .config("color", "Цвет яблока", ConfigType::Color, "#A66BFF")
+            .onToggle([](std::string_view, bool v) { g_enabled[EnchantedAppleColor].store(v); })
+            .registerModule();
+    }
+    {
+        pl::modmenu::ModuleBuilder b(std::string(kModuleIds[GoldenAppleColor]), "Golden Apple Color");
+        b.modId(kModId).description("Цвет текстуры самого обычного золотого яблока.")
+            .defaultEnabled(false)
+            .config("color", "Цвет яблока", ConfigType::Color, "#FFC94D")
+            .onToggle([](std::string_view, bool v) { g_enabled[GoldenAppleColor].store(v); })
+            .registerModule();
+    }
+    {
+        pl::modmenu::ModuleBuilder b(std::string(kModuleIds[BlockOutline]), "Block Outline");
+        b.modId(kModId).description("Цветная обводка блока, на который направлен взгляд.")
+            .defaultEnabled(false)
+            .config("color", "Цвет", ConfigType::Color, "#42E8C5")
+            .config("glow", "Свечение", ConfigType::Toggle, "true")
+            .config("thickness", "Толщина", ConfigType::SliderFloat, "1.5", "0.5", "4.0")
+            .config("opacity", "Прозрачность", ConfigType::SliderInt, "90", "10", "100")
+            .onToggle([](std::string_view, bool v) { g_enabled[BlockOutline].store(v); })
+            .registerModule();
+    }
+    {
+        pl::modmenu::ModuleBuilder b(std::string(kModuleIds[PlayerOutline]), "Player Outline");
+        b.modId(kModId).description("Обводка игроков; отображение сквозь блоки не предусмотрено.")
+            .defaultEnabled(false)
+            .config("color", "Цвет", ConfigType::Color, "#FFB347")
+            .config("glow", "Свечение", ConfigType::Toggle, "true")
+            .config("thickness", "Толщина", ConfigType::SliderFloat, "1.5", "0.5", "4.0")
+            .onToggle([](std::string_view, bool v) { g_enabled[PlayerOutline].store(v); })
+            .registerModule();
+    }
+}
+
+class BrykinVisualsMod {
+public:
+    bool load(pl::mod::ModContext& context) {
+        registerModules();
+        context.logger().info("Brykin Visuals configuration modules registered.");
+        return true;
+    }
+    bool enable(pl::mod::ModContext& context) {
+        context.logger().info("Brykin Visuals enabled.");
+        return true;
+    }
+    bool disable(pl::mod::ModContext& context) {
+        for (auto& enabled : g_enabled) enabled.store(false);
+        for (auto id : kModuleIds) pl::modmenu::unregisterModule(id);
+        context.logger().info("Brykin Visuals disabled.");
+        return true;
+    }
+    bool unload(pl::mod::ModContext& context) {
+        for (auto id : kModuleIds) pl::modmenu::unregisterModule(id);
+        context.logger().info("Brykin Visuals unloaded.");
+        return true;
+    }
+};
+BrykinVisualsMod g_mod;
+} // namespace
+
+PL_REGISTER_MOD(BrykinVisualsMod, g_mod)
