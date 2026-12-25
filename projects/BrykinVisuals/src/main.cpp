@@ -2,6 +2,7 @@
 #include <pl/ModMenu.hpp>
 
 #include <array>
+#include <cstddef>
 #include <atomic>
 #include <string>
 #include <string_view>
@@ -107,7 +108,6 @@ public:
     }
     bool disable(pl::mod::ModContext& context) {
         for (auto& enabled : g_enabled) enabled.store(false);
-        for (auto id : kModuleIds) pl::modmenu::unregisterModule(id);
         context.logger().info("Brykin Visuals disabled.");
         return true;
     }
