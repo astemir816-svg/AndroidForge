@@ -110,11 +110,18 @@ int interpolatedTime() {
     return (from + static_cast<int>(delta * t) + 24000) % 24000;
 }
 
-void beginTransition() {
-    const int current = g_enabled.load(std::memory_order_relaxed)
+int currentDisplayedTime() {
+    return g_enabled.load(std::memory_order_relaxed)
         ? interpolatedTime() : g_lastRealTime.load(std::memory_order_relaxed);
+}
+
+void restartTransitionFrom(int current) {
     g_transitionFrom.store(current, std::memory_order_relaxed);
     g_transitionStartNs.store(nowNs(), std::memory_order_relaxed);
+}
+
+void beginTransition() {
+    restartTransitionFrom(currentDisplayedTime());
 }
 
 int getTimeHook(void* self) {
@@ -176,24 +183,28 @@ void shutdown() {
 
 void setEnabled(bool enabled) {
     if (enabled && !g_hooksInstalled.load(std::memory_order_acquire)) initialize();
+    const int current = currentDisplayedTime();
     g_enabled.store(enabled && g_hooksInstalled.load(std::memory_order_acquire),
                     std::memory_order_relaxed);
-    beginTransition();
+    restartTransitionFrom(current);
 }
 
 void setMode(int mode) {
+    const int current = currentDisplayedTime();
     g_mode.store(mode < 0 || mode > 4 ? 0 : mode, std::memory_order_relaxed);
-    beginTransition();
+    restartTransitionFrom(current);
 }
 
 void setManualTime(int ticks) {
+    const int current = currentDisplayedTime();
     g_manualTime.store(ticks < 0 ? 0 : (ticks > 23999 ? 23999 : ticks),
                        std::memory_order_relaxed);
-    if (g_mode.load(std::memory_order_relaxed) == 4) beginTransition();
+    if (g_mode.load(std::memory_order_relaxed) == 4) restartTransitionFrom(current);
 }
 
 void setSmooth(bool enabled) {
+    const int current = currentDisplayedTime();
     g_smooth.store(enabled, std::memory_order_relaxed);
-    beginTransition();
+    restartTransitionFrom(current);
 }
 } // namespace brykin::time_changer
