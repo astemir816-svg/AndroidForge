@@ -10,7 +10,6 @@ FetchContent_Declare(
     preloader
     GIT_REPOSITORY https://github.com/LiteLDev/preloader-android.git
     GIT_TAG cc08b40a31471d3e2dedb267f5f17b28da2b0604
-    GIT_SHALLOW TRUE
 )
 FetchContent_MakeAvailable(preloader)
 
