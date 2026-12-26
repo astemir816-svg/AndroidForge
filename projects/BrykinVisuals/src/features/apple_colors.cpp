@@ -48,6 +48,7 @@ ContextCtorFn g_ctorOriginal = nullptr;
 ItemNameFn g_itemName = nullptr;
 RenderItemFn g_renderItemOriginal = nullptr;
 thread_local void* g_currentScreenContext = nullptr;
+thread_local void* g_currentRenderContext = nullptr;
 
 bool validPtr(const void* ptr) {
     return ptr && reinterpret_cast<std::uintptr_t>(ptr) > 0x10000;
@@ -84,13 +85,14 @@ private:
 
 void contextCtorHook(void* self, void* screenContext, void* client, void* game) {
     if (g_ctorOriginal) g_ctorOriginal(self, screenContext, client, game);
+    g_currentRenderContext = self;
     g_currentScreenContext = screenContext;
 }
 
 std::uint64_t renderItemHook(void* itemRenderer, void* renderContext, void* stack,
                              unsigned int aux, unsigned char flags, std::uint64_t unknown,
                              float x, float y, float a, float b, float c) {
-    if (g_itemName && validPtr(stack) && validPtr(g_currentScreenContext)) {
+    if (g_itemName && validPtr(stack) && renderContext == g_currentRenderContext && validPtr(g_currentScreenContext)) {
         const std::string name = g_itemName(stack);
         if (name.find("enchanted_golden_apple") != std::string::npos) {
             if (g_enchantedEnabled.load(std::memory_order_relaxed)) {
@@ -157,6 +159,7 @@ void shutdown() {
     g_itemName = nullptr;
     g_renderItemOriginal = nullptr;
     g_currentScreenContext = nullptr;
+    g_currentRenderContext = nullptr;
     g_installed = false;
 }
 
