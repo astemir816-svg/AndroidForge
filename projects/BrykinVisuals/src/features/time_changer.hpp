@@ -1,6 +1,7 @@
 #pragma once
 
 namespace brykin::time_changer {
+bool targetBuildVerified();
 bool initialize();
 void shutdown();
 void setEnabled(bool enabled);
