@@ -60,7 +60,7 @@ constexpr char kRenderMeshPattern[] =
 
 std::atomic_bool g_enabled{false};
 std::atomic_bool g_glow{true};
-std::atomic_int g_color{0xFF42E8C5u};
+std::atomic_int g_color{0x0042E8C5};
 std::atomic_int g_opacity{90};
 std::atomic<float> g_thickness{1.5f};
 std::atomic<void*> g_localPlayer{nullptr};
@@ -116,7 +116,7 @@ private:
     std::array<float, 4> saved_{};
 };
 
-void drawBox(void* screen, void* tess, void* material,
+void drawBox(void* tess, void* material,
              float x, float y, float z, float camX, float camY, float camZ,
              std::uint32_t color) {
     const float r = ((color >> 16) & 0xFF) / 255.f;
@@ -194,7 +194,7 @@ void drawBlockOutline(void* levelRenderer, void* screen) {
             const auto layerAlpha = static_cast<std::uint32_t>(alpha / (i + 1));
             layerColor = (color & 0x00FFFFFFu) | (layerAlpha << 24);
         }
-        drawBox(screen, tess, material, x - pad, y - pad, z - pad,
+        drawBox(tess, material, x - pad, y - pad, z - pad,
                 camX, camY, camZ, layerColor);
     }
 }
