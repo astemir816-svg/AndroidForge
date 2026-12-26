@@ -13,6 +13,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <vector>
 
 namespace brykin::player_outline {
 namespace {
@@ -146,13 +147,12 @@ bool readAabb(void* actor, AABB& out) {
     return true;
 }
 
-void drawAabb(void* screen, void* tess, void* material, const AABB& box,
-              float camX, float camY, float camZ, std::uint32_t color) {
+void appendAabbVertices(void* tess, const AABB& box,
+                         float camX, float camY, float camZ, std::uint32_t color) {
     const float r = ((color >> 16) & 0xFF) / 255.f;
     const float g = ((color >> 8) & 0xFF) / 255.f;
     const float b = (color & 0xFF) / 255.f;
     const float a = ((color >> 24) & 0xFF) / 255.f;
-    g_tessBegin(tess, nullptr, 4, 24, 0);
     g_tessColor(tess, r, g, b, a);
 
     const float x0 = box.min.x - camX, x1 = box.max.x - camX;
@@ -168,9 +168,6 @@ void drawAabb(void* screen, void* tess, void* material, const AABB& box,
     line(x1,y1,z1,x0,y1,z1); line(x0,y1,z1,x0,y1,z0);
     line(x0,y0,z0,x0,y1,z0); line(x1,y0,z0,x1,y1,z0);
     line(x1,y0,z1,x1,y1,z1); line(x0,y0,z1,x0,y1,z1);
-
-    alignas(8) char renderData[0x58]{};
-    g_renderMesh(screen, tess, material, renderData);
 }
 
 void drawPlayers(void* levelRenderer, void* screen) {
@@ -199,17 +196,22 @@ void drawPlayers(void* levelRenderer, void* screen) {
     NativeVector actors = g_fetchNearby(local, extent, kPlayerActorQueryType);
     if (!actors.begin || !actors.end || actors.end < actors.begin) return;
 
-    const auto base = static_cast<std::uint32_t>(g_color.load(std::memory_order_relaxed));
-    const float thickness = std::clamp(g_thickness.load(std::memory_order_relaxed), 0.5f, 4.f);
-    const int layers = std::clamp(static_cast<int>(std::ceil(thickness)), 1, 4);
-
+    std::vector<AABB> boxes;
     std::size_t count = 0;
     for (auto* entry = actors.begin; entry < actors.end && count < 96; ++entry, ++count) {
         void* actor = entry->actor;
         if (!validPtr(actor) || actor == local || !g_isPlayer(actor) || g_isInvisible(actor)) continue;
         AABB box{};
-        if (!readAabb(actor, box)) continue;
+        if (readAabb(actor, box)) boxes.push_back(box);
+    }
+    g_freeBuffer(actors.begin);
+    if (boxes.empty()) return;
 
+    const auto base = static_cast<std::uint32_t>(g_color.load(std::memory_order_relaxed));
+    const float thickness = std::clamp(g_thickness.load(std::memory_order_relaxed), 0.5f, 4.f);
+    const int layers = std::clamp(static_cast<int>(std::ceil(thickness)), 1, 4);
+    g_tessBegin(tess, nullptr, 4, static_cast<int>(boxes.size() * layers * 24), 0);
+    for (const auto& box : boxes) {
         for (int layer = 0; layer < layers; ++layer) {
             const float pad = 0.0015f * static_cast<float>(layer);
             std::uint32_t color = (base & 0x00FFFFFFu) | 0xFF000000u;
@@ -219,10 +221,11 @@ void drawPlayers(void* levelRenderer, void* screen) {
             }
             AABB expanded{{box.min.x - pad, box.min.y - pad, box.min.z - pad},
                           {box.max.x + pad, box.max.y + pad, box.max.z + pad}};
-            drawAabb(screen, tess, material, expanded, camX, camY, camZ, color);
+            appendAabbVertices(tess, expanded, camX, camY, camZ, color);
         }
     }
-    g_freeBuffer(actors.begin);
+    alignas(8) char renderData[0x58]{};
+    g_renderMesh(screen, tess, material, renderData);
 }
 
 void renderHook(void* levelRenderer, void* screen, void* view) {
