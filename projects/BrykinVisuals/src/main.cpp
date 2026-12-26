@@ -1,6 +1,7 @@
 #include <pl/Mod.hpp>
 #include <pl/ModMenu.hpp>
 #include "features/time_changer.hpp"
+#include "features/block_outline.hpp"
 #include <charconv>
 
 #include <array>
@@ -97,7 +98,25 @@ void registerModules() {
             .config("glow", "Свечение", ConfigType::Toggle, "true")
             .config("thickness", "Толщина", ConfigType::SliderFloat, "1.5", "0.5", "4.0")
             .config("opacity", "Прозрачность", ConfigType::SliderInt, "90", "10", "100")
-            .onToggle([](std::string_view, bool v) { g_enabled[BlockOutline].store(v); })
+            .onToggle([](std::string_view, bool v) {
+                g_enabled[BlockOutline].store(v);
+                brykin::block_outline::setEnabled(v);
+            })
+            .onConfigChanged([](std::string_view, std::string_view key, std::string_view value) {
+                if (key == "color") {
+                    brykin::block_outline::setColor(value);
+                } else if (key == "glow") {
+                    brykin::block_outline::setGlow(value == "true" || value == "1");
+                } else if (key == "opacity") {
+                    int number = 90;
+                    const auto result = std::from_chars(value.data(), value.data() + value.size(), number);
+                    if (result.ec == std::errc{}) brykin::block_outline::setOpacity(number);
+                } else if (key == "thickness") {
+                    float number = 1.5f;
+                    const auto result = std::from_chars(value.data(), value.data() + value.size(), number);
+                    if (result.ec == std::errc{}) brykin::block_outline::setThickness(number);
+                }
+            })
             .registerModule();
     }
     {
@@ -117,9 +136,13 @@ public:
     bool load(pl::mod::ModContext& context) {
         registerModules();
         const bool timeReady = brykin::time_changer::initialize();
+        const bool blockOutlineReady = brykin::block_outline::initialize();
         context.logger().info(timeReady
             ? "Brykin Visuals: Time Changer hooks resolved for the verified target build."
             : "Brykin Visuals: Time Changer unavailable; target build/signatures did not verify.");
+        context.logger().info(blockOutlineReady
+            ? "Brykin Visuals: Block Outline hooks resolved for the verified target build."
+            : "Brykin Visuals: Block Outline unavailable; required signatures did not resolve.");
         context.logger().info("Brykin Visuals configuration modules registered.");
         return true;
     }
@@ -130,10 +153,12 @@ public:
     bool disable(pl::mod::ModContext& context) {
         for (auto& enabled : g_enabled) enabled.store(false);
         brykin::time_changer::setEnabled(false);
+        brykin::block_outline::setEnabled(false);
         context.logger().info("Brykin Visuals disabled.");
         return true;
     }
     bool unload(pl::mod::ModContext& context) {
+        brykin::block_outline::shutdown();
         brykin::time_changer::shutdown();
         for (auto id : kModuleIds) pl::modmenu::unregisterModule(id);
         context.logger().info("Brykin Visuals unloaded.");
