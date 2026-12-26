@@ -14,6 +14,8 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
+#include <mutex>
+#include <chrono>
 
 namespace brykin::player_outline {
 namespace {
@@ -83,6 +85,9 @@ std::atomic_int g_color{0x00FFB347};
 std::atomic<float> g_thickness{1.5f};
 std::atomic<void*> g_localPlayer{nullptr};
 bool g_installed = false;
+std::mutex g_cacheMutex;
+std::vector<AABB> g_cachedBoxes;
+std::int64_t g_lastQueryNs = 0;
 
 void* g_clientTarget = nullptr;
 void* g_renderTarget = nullptr;
@@ -96,6 +101,11 @@ TessBeginFn g_tessBegin = nullptr;
 TessColorFn g_tessColor = nullptr;
 TessVertexFn g_tessVertex = nullptr;
 RenderMeshFn g_renderMesh = nullptr;
+
+std::int64_t nowNs() {
+    return std::chrono::duration_cast<std::chrono::nanoseconds>(
+        std::chrono::steady_clock::now().time_since_epoch()).count();
+}
 
 bool validPtr(const void* ptr) {
     return ptr && reinterpret_cast<std::uintptr_t>(ptr) > 0x10000;
@@ -192,20 +202,37 @@ void drawPlayers(void* levelRenderer, void* screen) {
     ScopedWhiteShaderColor shader(screen);
     if (!shader) return;
 
-    const Vec3 extent{32.f, 32.f, 32.f};
-    NativeVector actors = g_fetchNearby(local, extent, kPlayerActorQueryType);
-    if (!actors.begin) return;
-    if (!actors.end || actors.end < actors.begin) { g_freeBuffer(actors.begin); return; }
-
-    std::vector<AABB> boxes;
-    std::size_t count = 0;
-    for (auto* entry = actors.begin; entry < actors.end && count < 96; ++entry, ++count) {
-        void* actor = entry->actor;
-        if (!validPtr(actor) || actor == local || !g_isPlayer(actor) || g_isInvisible(actor)) continue;
-        AABB box{};
-        if (readAabb(actor, box)) boxes.push_back(box);
+    const auto now = nowNs();
+    bool refresh = false;
+    {
+        std::lock_guard lock(g_cacheMutex);
+        refresh = now - g_lastQueryNs >= 100'000'000LL;
     }
-    g_freeBuffer(actors.begin);
+    if (refresh) {
+        std::vector<AABB> freshBoxes;
+        const Vec3 extent{32.f, 32.f, 32.f};
+        NativeVector actors = g_fetchNearby(local, extent, kPlayerActorQueryType);
+        if (actors.begin) {
+            if (actors.end && actors.end >= actors.begin) {
+                std::size_t count = 0;
+                for (auto* entry = actors.begin; entry < actors.end && count < 96; ++entry, ++count) {
+                    void* actor = entry->actor;
+                    if (!validPtr(actor) || actor == local || !g_isPlayer(actor) || g_isInvisible(actor)) continue;
+                    AABB box{};
+                    if (readAabb(actor, box)) freshBoxes.push_back(box);
+                }
+            }
+            g_freeBuffer(actors.begin);
+        }
+        std::lock_guard lock(g_cacheMutex);
+        g_cachedBoxes.swap(freshBoxes);
+        g_lastQueryNs = now;
+    }
+    std::vector<AABB> boxes;
+    {
+        std::lock_guard lock(g_cacheMutex);
+        boxes = g_cachedBoxes;
+    }
     if (boxes.empty()) return;
 
     const auto base = static_cast<std::uint32_t>(g_color.load(std::memory_order_relaxed));
@@ -298,6 +325,7 @@ void shutdown() {
     g_tessVertex = nullptr;
     g_renderMesh = nullptr;
     g_localPlayer.store(nullptr, std::memory_order_release);
+    { std::lock_guard lock(g_cacheMutex); g_cachedBoxes.clear(); g_lastQueryNs = 0; }
     g_installed = false;
 }
 
