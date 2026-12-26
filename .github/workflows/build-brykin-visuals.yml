@@ -2,6 +2,12 @@ name: Build Brykin Visuals
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - work/brykin-visuals-project
+    paths:
+      - '.github/workflows/build-brykin-visuals.yml'
+      - 'projects/BrykinVisuals/**'
 
 permissions:
   contents: read
