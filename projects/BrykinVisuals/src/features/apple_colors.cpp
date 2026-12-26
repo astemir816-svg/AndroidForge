@@ -92,12 +92,13 @@ std::uint64_t renderItemHook(void* itemRenderer, void* renderContext, void* stac
                              float x, float y, float a, float b, float c) {
     if (g_itemName && validPtr(stack) && validPtr(g_currentScreenContext)) {
         const std::string name = g_itemName(stack);
-        if (name.find("enchanted_golden_apple") != std::string::npos &&
-            g_enchantedEnabled.load(std::memory_order_relaxed)) {
-            ScopedItemTint tint(g_currentScreenContext,
-                g_enchantedColor.load(std::memory_order_relaxed));
-            if (tint && g_renderItemOriginal)
-                return g_renderItemOriginal(itemRenderer, renderContext, stack, aux, flags, unknown, x, y, a, b, c);
+        if (name.find("enchanted_golden_apple") != std::string::npos) {
+            if (g_enchantedEnabled.load(std::memory_order_relaxed)) {
+                ScopedItemTint tint(g_currentScreenContext,
+                    g_enchantedColor.load(std::memory_order_relaxed));
+                if (tint && g_renderItemOriginal)
+                    return g_renderItemOriginal(itemRenderer, renderContext, stack, aux, flags, unknown, x, y, a, b, c);
+            }
         } else if (name.find("golden_apple") != std::string::npos &&
                    g_goldenEnabled.load(std::memory_order_relaxed)) {
             ScopedItemTint tint(g_currentScreenContext,
