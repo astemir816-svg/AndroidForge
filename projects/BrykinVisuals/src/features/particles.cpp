@@ -175,8 +175,9 @@ private:
 void drawParticle(void* screen, void* tess, void* material,
                   const Particle& particle, float camX, float camY, float camZ) {
     const float alpha = std::clamp(1.f - particle.age / particle.lifetime, 0.f, 1.f);
+    const auto sourceAlpha = ((particle.color >> 24) & 0xFFu) ? ((particle.color >> 24) & 0xFFu) : 255u;
     const auto color = (particle.color & 0x00FFFFFFu) |
-        (static_cast<std::uint32_t>(((particle.color >> 24) & 0xFF) * alpha) << 24);
+        (static_cast<std::uint32_t>(sourceAlpha * alpha) << 24);
     const float r = ((color >> 16) & 0xFF) / 255.f;
     const float g = ((color >> 8) & 0xFF) / 255.f;
     const float b = (color & 0xFF) / 255.f;
@@ -330,8 +331,10 @@ void setHitColor(std::string_view hex) {
     if (!hex.empty() && hex.front() == '#') hex.remove_prefix(1);
     std::uint32_t value = 0;
     const auto result = std::from_chars(hex.data(), hex.data() + hex.size(), value, 16);
-    if (result.ec == std::errc{} && (hex.size() == 6 || hex.size() == 8))
+    if (result.ec == std::errc{} && (hex.size() == 6 || hex.size() == 8)) {
+        if (hex.size() == 6) value |= 0xFF000000u;
         g_hitColor.store(static_cast<int>(value), std::memory_order_relaxed);
+    }
 }
 void setHitStyle(int style) { g_hitStyle.store(std::clamp(style, 0, 3), std::memory_order_relaxed); }
 void setHitIntensity(float value) {
@@ -345,8 +348,10 @@ void setWorldColor(std::string_view hex) {
     if (!hex.empty() && hex.front() == '#') hex.remove_prefix(1);
     std::uint32_t value = 0;
     const auto result = std::from_chars(hex.data(), hex.data() + hex.size(), value, 16);
-    if (result.ec == std::errc{} && (hex.size() == 6 || hex.size() == 8))
+    if (result.ec == std::errc{} && (hex.size() == 6 || hex.size() == 8)) {
+        if (hex.size() == 6) value |= 0xFF000000u;
         g_worldColor.store(static_cast<int>(value), std::memory_order_relaxed);
+    }
 }
 void setWorldStyle(int style) { g_worldStyle.store(std::clamp(style, 0, 3), std::memory_order_relaxed); }
 void setWorldAmount(int amount) { g_worldAmount.store(std::clamp(amount, 1, 100), std::memory_order_relaxed); }
