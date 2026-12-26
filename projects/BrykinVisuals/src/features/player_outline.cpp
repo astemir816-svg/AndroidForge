@@ -245,7 +245,7 @@ void drawPlayers(void* levelRenderer, void* screen) {
     g_tessBegin(tess, nullptr, 4, static_cast<int>(boxes.size() * layers * 24), 0);
     for (const auto& box : boxes) {
         for (int layer = 0; layer < layers; ++layer) {
-            const float pad = 0.0015f * static_cast<float>(layer);
+            const float pad = 0.0125f * static_cast<float>(layer);
             std::uint32_t color = (base & 0x00FFFFFFu) | 0xFF000000u;
             if (g_glow.load(std::memory_order_relaxed) && layer > 0) {
                 const auto alpha = static_cast<std::uint32_t>(0xFF / (layer + 1));
