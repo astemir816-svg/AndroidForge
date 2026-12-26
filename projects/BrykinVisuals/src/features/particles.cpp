@@ -113,22 +113,25 @@ void* localPlayerHook(void* client) {
 }
 
 bool attackHook(void* mode, void* target, bool predictiveSound, const void* hitPosition) {
-    const bool result = g_attackOriginal
-        ? g_attackOriginal(mode, target, predictiveSound, hitPosition) : false;
-    if (!result || !g_hitEnabled.load(std::memory_order_relaxed) || !validPtr(target)) return result;
-
     Vec3 origin{};
     bool gotPosition = false;
-    if (validPtr(hitPosition)) {
+    const bool collect = g_hitEnabled.load(std::memory_order_relaxed) && validPtr(target);
+    if (collect && validPtr(hitPosition)) {
         origin = *static_cast<const Vec3*>(hitPosition);
         gotPosition = std::isfinite(origin.x) && std::isfinite(origin.y) && std::isfinite(origin.z);
     }
-    if (!gotPosition) {
+    if (collect && !gotPosition) {
         void* component = *reinterpret_cast<void**>(
             static_cast<std::byte*>(target) + kActorStateVector);
-        if (!validPtr(component)) return result;
-        origin = *static_cast<Vec3*>(component);
+        if (validPtr(component)) {
+            origin = *static_cast<Vec3*>(component);
+            gotPosition = std::isfinite(origin.x) && std::isfinite(origin.y) && std::isfinite(origin.z);
+        }
     }
+
+    const bool result = g_attackOriginal
+        ? g_attackOriginal(mode, target, predictiveSound, hitPosition) : false;
+    if (!result || !collect || !gotPosition) return result;
 
     const float intensity = std::clamp(g_hitIntensity.load(std::memory_order_relaxed), 0.1f, 3.f);
     const int style = std::clamp(g_hitStyle.load(std::memory_order_relaxed), 0, 3);
