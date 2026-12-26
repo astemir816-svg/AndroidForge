@@ -30,7 +30,7 @@ target_link_options(BrykinVisuals PRIVATE
     -Wl,-z,max-page-size=16384
     -Wl,-soname,libBrykinVisuals.so
 )
-target_link_libraries(BrykinVisuals PRIVATE preloader log)
+target_link_libraries(BrykinVisuals PRIVATE preloader log dl)
 
 find_package(Python3 COMPONENTS Interpreter REQUIRED)
 add_custom_command(TARGET BrykinVisuals POST_BUILD
