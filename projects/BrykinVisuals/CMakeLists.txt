@@ -19,6 +19,7 @@ add_library(BrykinVisuals SHARED
     src/features/time_changer.cpp
     src/features/block_outline.cpp
     src/features/player_outline.cpp
+    src/features/particles.cpp
 )
 target_compile_features(BrykinVisuals PRIVATE cxx_std_20)
 target_compile_options(BrykinVisuals PRIVATE
