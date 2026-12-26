@@ -20,7 +20,7 @@ using RenderFn = void (*)(void*, void*, void*);
 using GetLocalPlayerFn = void* (*)(void*);
 using IsPlayerFn = bool (*)(void*);
 using IsInvisibleFn = bool (*)(void*);
-using FetchNearbyFn = void* (*)(void*, const float*, int);
+
 using FreeFn = void (*)(void*);
 using TessBeginFn = void (*)(void*, void*, int, int, int);
 using TessColorFn = void (*)(void*, float, float, float, float);
@@ -31,6 +31,7 @@ struct Vec3 { float x, y, z; };
 struct AABB { Vec3 min, max; };
 struct ActorEntry { void* actor; float distanceSquared; };
 struct NativeVector { ActorEntry* begin; ActorEntry* end; ActorEntry* capacityEnd; };
+using FetchNearbyFn = NativeVector (*)(void*, const Vec3&, int);
 
 constexpr std::size_t kActorStateVector = 0x230;
 constexpr std::size_t kAabbComponentOffset = 8;
@@ -195,9 +196,7 @@ void drawPlayers(void* levelRenderer, void* screen) {
     if (!shader) return;
 
     const Vec3 extent{32.f, 32.f, 32.f};
-    NativeVector actors{};
-    using QueryFn = NativeVector (*)(void*, const Vec3&, int);
-    actors = reinterpret_cast<QueryFn>(g_fetchNearby)(local, extent, kPlayerActorQueryType);
+    NativeVector actors = g_fetchNearby(local, extent, kPlayerActorQueryType);
     if (!actors.begin || !actors.end || actors.end < actors.begin) return;
 
     const auto base = static_cast<std::uint32_t>(g_color.load(std::memory_order_relaxed));
@@ -213,7 +212,7 @@ void drawPlayers(void* levelRenderer, void* screen) {
 
         for (int layer = 0; layer < layers; ++layer) {
             const float pad = 0.0015f * static_cast<float>(layer);
-            std::uint32_t color = base;
+            std::uint32_t color = (base & 0x00FFFFFFu) | 0xFF000000u;
             if (g_glow.load(std::memory_order_relaxed) && layer > 0) {
                 const auto alpha = static_cast<std::uint32_t>(0xFF / (layer + 1));
                 color = (base & 0x00FFFFFFu) | (alpha << 24);
