@@ -4,6 +4,7 @@
 #include "features/block_outline.hpp"
 #include "features/player_outline.hpp"
 #include "features/particles.hpp"
+#include "features/apple_colors.hpp"
 #include <charconv>
 
 #include <array>
@@ -117,7 +118,13 @@ void registerModules() {
         b.modId(kModId).description("Цвет текстуры самого зачарованного золотого яблока.")
             .defaultEnabled(false)
             .config("color", "Цвет яблока", ConfigType::Color, "#A66BFF")
-            .onToggle([](std::string_view, bool v) { g_enabled[EnchantedAppleColor].store(v); })
+            .onToggle([](std::string_view, bool v) {
+                g_enabled[EnchantedAppleColor].store(v);
+                brykin::apple_colors::setEnchantedEnabled(v);
+            })
+            .onConfigChanged([](std::string_view, std::string_view key, std::string_view value) {
+                if (key == "color") brykin::apple_colors::setEnchantedColor(value);
+            })
             .registerModule();
     }
     {
@@ -125,7 +132,13 @@ void registerModules() {
         b.modId(kModId).description("Цвет текстуры самого обычного золотого яблока.")
             .defaultEnabled(false)
             .config("color", "Цвет яблока", ConfigType::Color, "#FFC94D")
-            .onToggle([](std::string_view, bool v) { g_enabled[GoldenAppleColor].store(v); })
+            .onToggle([](std::string_view, bool v) {
+                g_enabled[GoldenAppleColor].store(v);
+                brykin::apple_colors::setGoldenEnabled(v);
+            })
+            .onConfigChanged([](std::string_view, std::string_view key, std::string_view value) {
+                if (key == "color") brykin::apple_colors::setGoldenColor(value);
+            })
             .registerModule();
     }
     {
@@ -191,6 +204,7 @@ public:
         const bool blockOutlineReady = brykin::block_outline::initialize();
         const bool playerOutlineReady = brykin::player_outline::initialize();
         const bool particlesReady = brykin::particles::initialize();
+        const bool appleColorsReady = brykin::apple_colors::initialize();
         context.logger().info(timeReady
             ? "Brykin Visuals: Time Changer hooks resolved for the verified target build."
             : "Brykin Visuals: Time Changer unavailable; target build/signatures did not verify.");
@@ -203,6 +217,9 @@ public:
         context.logger().info(particlesReady
             ? "Brykin Visuals: particle hooks resolved for the verified target build."
             : "Brykin Visuals: particle effects unavailable; required signatures did not resolve.");
+        context.logger().info(appleColorsReady
+            ? "Brykin Visuals: apple item tint hooks resolved for the verified target build."
+            : "Brykin Visuals: apple item tint unavailable; required signatures did not resolve.");
         context.logger().info("Brykin Visuals configuration modules registered.");
         return true;
     }
@@ -217,10 +234,13 @@ public:
         brykin::player_outline::setEnabled(false);
         brykin::particles::setHitEnabled(false);
         brykin::particles::setWorldEnabled(false);
+        brykin::apple_colors::setGoldenEnabled(false);
+        brykin::apple_colors::setEnchantedEnabled(false);
         context.logger().info("Brykin Visuals disabled.");
         return true;
     }
     bool unload(pl::mod::ModContext& context) {
+        brykin::apple_colors::shutdown();
         brykin::particles::shutdown();
         brykin::player_outline::shutdown();
         brykin::block_outline::shutdown();
