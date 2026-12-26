@@ -194,7 +194,8 @@ void drawPlayers(void* levelRenderer, void* screen) {
 
     const Vec3 extent{32.f, 32.f, 32.f};
     NativeVector actors = g_fetchNearby(local, extent, kPlayerActorQueryType);
-    if (!actors.begin || !actors.end || actors.end < actors.begin) return;
+    if (!actors.begin) return;
+    if (!actors.end || actors.end < actors.begin) { g_freeBuffer(actors.begin); return; }
 
     std::vector<AABB> boxes;
     std::size_t count = 0;
