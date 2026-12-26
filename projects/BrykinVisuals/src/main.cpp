@@ -224,11 +224,17 @@ public:
         return true;
     }
     bool enable(pl::mod::ModContext& context) {
+        brykin::particles::setHitEnabled(g_enabled[HitEffects].load());
+        brykin::time_changer::setEnabled(g_enabled[TimeChanger].load());
+        brykin::particles::setWorldEnabled(g_enabled[WorldParticles].load());
+        brykin::apple_colors::setEnchantedEnabled(g_enabled[EnchantedAppleColor].load());
+        brykin::apple_colors::setGoldenEnabled(g_enabled[GoldenAppleColor].load());
+        brykin::block_outline::setEnabled(g_enabled[BlockOutline].load());
+        brykin::player_outline::setEnabled(g_enabled[PlayerOutline].load());
         context.logger().info("Brykin Visuals enabled.");
         return true;
     }
     bool disable(pl::mod::ModContext& context) {
-        for (auto& enabled : g_enabled) enabled.store(false);
         brykin::time_changer::setEnabled(false);
         brykin::block_outline::setEnabled(false);
         brykin::player_outline::setEnabled(false);
