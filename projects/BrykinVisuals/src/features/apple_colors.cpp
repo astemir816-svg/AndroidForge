@@ -5,6 +5,7 @@
 #include <pl/memory/Signature.hpp>
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <charconv>
 #include <cstddef>
