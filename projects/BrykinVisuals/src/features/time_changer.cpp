@@ -135,6 +135,8 @@ void setTimeHook(void* self, int ticks) {
 }
 } // namespace
 
+bool targetBuildVerified() { return targetBinaryMatches(); }
+
 bool initialize() {
     if (g_hooksInstalled.load(std::memory_order_acquire)) return true;
     if (!targetBinaryMatches()) return false;
