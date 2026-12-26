@@ -64,7 +64,7 @@ std::atomic_int g_color{0x0042E8C5};
 std::atomic_int g_opacity{90};
 std::atomic<float> g_thickness{1.5f};
 std::atomic<void*> g_localPlayer{nullptr};
-bool g_installed = false;
+std::atomic_bool g_installed{false};
 
 void* g_clientGetPlayerTarget = nullptr;
 void* g_levelHitTarget = nullptr;
