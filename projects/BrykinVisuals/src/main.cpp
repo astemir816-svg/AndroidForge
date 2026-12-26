@@ -1,5 +1,7 @@
 #include <pl/Mod.hpp>
 #include <pl/ModMenu.hpp>
+#include "time_changer.hpp"
+#include <charconv>
 
 #include <array>
 #include <cstddef>
@@ -42,7 +44,22 @@ void registerModules() {
             .config("mode", "Режим", ConfigType::Radio, "0", "0", "4")
             .config("manual_time", "Ручное время", ConfigType::SliderInt, "6000", "0", "24000")
             .config("smooth", "Плавная смена", ConfigType::Toggle, "true")
-            .onToggle([](std::string_view, bool v) { g_enabled[TimeChanger].store(v); })
+            .onToggle([](std::string_view, bool v) {
+                g_enabled[TimeChanger].store(v);
+                brykin::time_changer::setEnabled(v);
+            })
+            .onConfigChanged([](std::string_view, std::string_view key, std::string_view value) {
+                int number = 0;
+                if (key == "mode") {
+                    const auto result = std::from_chars(value.data(), value.data() + value.size(), number);
+                    if (result.ec == std::errc{}) brykin::time_changer::setMode(number);
+                } else if (key == "manual_time") {
+                    const auto result = std::from_chars(value.data(), value.data() + value.size(), number);
+                    if (result.ec == std::errc{}) brykin::time_changer::setManualTime(number);
+                } else if (key == "smooth") {
+                    brykin::time_changer::setSmooth(value == "true" || value == "1");
+                }
+            })
             .registerModule();
     }
     {
@@ -107,12 +124,12 @@ public:
         return true;
     }
     bool disable(pl::mod::ModContext& context) {
-        for (auto& enabled : g_enabled) enabled.store(false);
+        for (auto& enabled : g_enabled) enabled.store(false);\n        brykin::time_changer::setEnabled(false);
         context.logger().info("Brykin Visuals disabled.");
         return true;
     }
     bool unload(pl::mod::ModContext& context) {
-        for (auto id : kModuleIds) pl::modmenu::unregisterModule(id);
+        brykin::time_changer::shutdown();\n        for (auto id : kModuleIds) pl::modmenu::unregisterModule(id);
         context.logger().info("Brykin Visuals unloaded.");
         return true;
     }
