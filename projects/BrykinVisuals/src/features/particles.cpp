@@ -332,6 +332,8 @@ void shutdown() {
     g_tessBegin = nullptr; g_tessColor = nullptr; g_tessVertex = nullptr; g_renderMesh = nullptr;
     g_localPlayer.store(nullptr, std::memory_order_release);
     { std::lock_guard lock(g_particleMutex); g_particles.clear(); }
+    g_lastFrameNs = 0;
+    g_lastWorldSpawnNs = 0;
     g_installed = false;
 }
 
