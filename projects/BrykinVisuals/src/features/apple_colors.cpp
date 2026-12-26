@@ -39,7 +39,7 @@ std::atomic_bool g_goldenEnabled{false};
 std::atomic_bool g_enchantedEnabled{false};
 std::atomic<std::uint32_t> g_goldenColor{0xFFFFC94Du};
 std::atomic<std::uint32_t> g_enchantedColor{0xFFA66BFFu};
-bool g_installed = false;
+std::atomic_bool g_installed{false};
 
 void* g_ctorTarget = nullptr;
 void* g_itemNameTarget = nullptr;
