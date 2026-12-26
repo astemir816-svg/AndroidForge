@@ -188,7 +188,7 @@ void drawBlockOutline(void* levelRenderer, void* screen) {
     const int layers = std::clamp(static_cast<int>(std::ceil(thickness)), 1, 4);
 
     for (int i = 0; i < layers; ++i) {
-        const float pad = 0.0015f * static_cast<float>(i);
+        const float pad = 0.0125f * static_cast<float>(i);
         std::uint32_t layerColor = color;
         if (g_glow.load(std::memory_order_relaxed) && i > 0) {
             const auto layerAlpha = static_cast<std::uint32_t>(alpha / (i + 1));
