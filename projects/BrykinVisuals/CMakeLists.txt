@@ -14,7 +14,10 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(preloader)
 
-add_library(BrykinVisuals SHARED\n    src/main.cpp\n    src/features/time_changer.cpp\n)
+add_library(BrykinVisuals SHARED
+    src/main.cpp
+    src/features/time_changer.cpp
+)
 target_compile_features(BrykinVisuals PRIVATE cxx_std_20)
 target_compile_options(BrykinVisuals PRIVATE
     -O2
