@@ -116,6 +116,10 @@ class BrykinVisualsMod {
 public:
     bool load(pl::mod::ModContext& context) {
         registerModules();
+        const bool timeReady = brykin::time_changer::initialize();
+        context.logger().info(timeReady
+            ? "Brykin Visuals: Time Changer hooks resolved for the verified target build."
+            : "Brykin Visuals: Time Changer unavailable; target build/signatures did not verify.");
         context.logger().info("Brykin Visuals configuration modules registered.");
         return true;
     }
@@ -124,12 +128,14 @@ public:
         return true;
     }
     bool disable(pl::mod::ModContext& context) {
-        for (auto& enabled : g_enabled) enabled.store(false);\n        brykin::time_changer::setEnabled(false);
+        for (auto& enabled : g_enabled) enabled.store(false);
+        brykin::time_changer::setEnabled(false);
         context.logger().info("Brykin Visuals disabled.");
         return true;
     }
     bool unload(pl::mod::ModContext& context) {
-        brykin::time_changer::shutdown();\n        for (auto id : kModuleIds) pl::modmenu::unregisterModule(id);
+        brykin::time_changer::shutdown();
+        for (auto id : kModuleIds) pl::modmenu::unregisterModule(id);
         context.logger().info("Brykin Visuals unloaded.");
         return true;
     }
