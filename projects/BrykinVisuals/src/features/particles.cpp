@@ -73,7 +73,7 @@ std::mutex g_particleMutex;
 std::vector<Particle> g_particles;
 std::int64_t g_lastFrameNs = 0;
 std::int64_t g_lastWorldSpawnNs = 0;
-bool g_installed = false;
+std::atomic_bool g_installed{false};
 
 void* g_clientTarget = nullptr;
 void* g_attackTarget = nullptr;
