@@ -5,12 +5,10 @@
 
 #include <link.h>
 #include <elf.h>
-#include <array>
 #include <atomic>
 #include <chrono>
 #include <cstdint>
 #include <cstring>
-#include <string>
 
 namespace brykin::time_changer {
 namespace {
@@ -33,7 +31,6 @@ std::atomic_int g_mode{0};
 std::atomic_int g_manualTime{6000};
 std::atomic_int g_lastRealTime{0};
 std::atomic_int g_transitionFrom{6000};
-std::atomic_int g_transitionTo{6000};
 std::atomic<std::int64_t> g_transitionStartNs{0};
 std::atomic_bool g_hooksInstalled{false};
 void* g_getTimeTarget = nullptr;
@@ -117,7 +114,6 @@ void beginTransition() {
     const int current = g_enabled.load(std::memory_order_relaxed)
         ? interpolatedTime() : g_lastRealTime.load(std::memory_order_relaxed);
     g_transitionFrom.store(current, std::memory_order_relaxed);
-    g_transitionTo.store(selectedTime(), std::memory_order_relaxed);
     g_transitionStartNs.store(nowNs(), std::memory_order_relaxed);
 }
 
@@ -191,7 +187,7 @@ void setMode(int mode) {
 }
 
 void setManualTime(int ticks) {
-    g_manualTime.store(ticks < 0 ? 0 : (ticks > 24000 ? 24000 : ticks),
+    g_manualTime.store(ticks < 0 ? 0 : (ticks > 23999 ? 23999 : ticks),
                        std::memory_order_relaxed);
     if (g_mode.load(std::memory_order_relaxed) == 4) beginTransition();
 }
