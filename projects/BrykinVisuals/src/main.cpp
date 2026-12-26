@@ -62,7 +62,7 @@ void registerModules() {
         b.modId(kModId).description("Настройка времени суток.")
             .defaultEnabled(false)
             .config("mode", "Режим", ConfigType::Radio, "0", "0", "4")
-            .config("manual_time", "Ручное время", ConfigType::SliderInt, "6000", "0", "24000")
+            .config("manual_time", "Ручное время", ConfigType::SliderInt, "6000", "0", "23999")
             .config("smooth", "Плавная смена", ConfigType::Toggle, "true")
             .onToggle([](std::string_view, bool v) {
                 g_enabled[TimeChanger].store(v);
