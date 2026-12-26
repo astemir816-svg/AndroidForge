@@ -6,6 +6,7 @@
 #include "features/particles.hpp"
 #include "features/apple_colors.hpp"
 #include <charconv>
+#include <cstdlib>
 
 #include <array>
 #include <cstddef>
@@ -15,6 +16,15 @@
 
 namespace {
 constexpr const char* kModId = "brykin_visuals";
+
+bool parseFloat(std::string_view value, float& output) {
+    std::string copy(value);
+    char* end = nullptr;
+    const float parsed = std::strtof(copy.c_str(), &end);
+    if (end == copy.c_str() || end != copy.c_str() + copy.size()) return false;
+    output = parsed;
+    return true;
+}
 
 enum ModuleIndex : std::size_t {
     HitEffects, TimeChanger, WorldParticles, EnchantedAppleColor,
@@ -51,8 +61,7 @@ void registerModules() {
                     if (result.ec == std::errc{}) brykin::particles::setHitStyle(number);
                 } else if (key == "intensity") {
                     float number = 1.f;
-                    const auto result = std::from_chars(value.data(), value.data() + value.size(), number);
-                    if (result.ec == std::errc{}) brykin::particles::setHitIntensity(number);
+                    if (parseFloat(value, number)) brykin::particles::setHitIntensity(number);
                 }
             })
             .registerModule();
@@ -107,8 +116,7 @@ void registerModules() {
                     if (result.ec == std::errc{}) brykin::particles::setWorldAmount(number);
                 } else if (key == "distance") {
                     float number = 16.f;
-                    const auto result = std::from_chars(value.data(), value.data() + value.size(), number);
-                    if (result.ec == std::errc{}) brykin::particles::setWorldDistance(number);
+                    if (parseFloat(value, number)) brykin::particles::setWorldDistance(number);
                 }
             })
             .registerModule();
@@ -164,8 +172,7 @@ void registerModules() {
                     if (result.ec == std::errc{}) brykin::block_outline::setOpacity(number);
                 } else if (key == "thickness") {
                     float number = 1.5f;
-                    const auto result = std::from_chars(value.data(), value.data() + value.size(), number);
-                    if (result.ec == std::errc{}) brykin::block_outline::setThickness(number);
+                    if (parseFloat(value, number)) brykin::block_outline::setThickness(number);
                 }
             })
             .registerModule();
@@ -188,8 +195,7 @@ void registerModules() {
                     brykin::player_outline::setGlow(value == "true" || value == "1");
                 } else if (key == "thickness") {
                     float number = 1.5f;
-                    const auto result = std::from_chars(value.data(), value.data() + value.size(), number);
-                    if (result.ec == std::errc{}) brykin::player_outline::setThickness(number);
+                    if (parseFloat(value, number)) brykin::player_outline::setThickness(number);
                 }
             })
             .registerModule();
