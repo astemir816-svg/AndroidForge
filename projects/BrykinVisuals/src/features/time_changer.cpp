@@ -46,7 +46,7 @@ std::int64_t nowNs() {
         Clock::now().time_since_epoch()).count();
 }
 
-bool readBuildId(dl_phdr_info* info, std::size_t, void* opaque) {
+int readBuildId(dl_phdr_info* info, std::size_t, void* opaque) {
     auto* found = static_cast<bool*>(opaque);
     const char* path = info->dlpi_name ? info->dlpi_name : "";
     const char* base = std::strrchr(path, '/');
