@@ -181,8 +181,8 @@ private:
     std::array<float, 4> saved_{};
 };
 
-void drawParticle(void* screen, void* tess, void* material,
-                  const Particle& particle, float camX, float camY, float camZ) {
+void drawParticleVertices(void* tess, const Particle& particle,
+                           float camX, float camY, float camZ) {
     const float alpha = std::clamp(1.f - particle.age / particle.lifetime, 0.f, 1.f);
     const auto sourceAlpha = ((particle.color >> 24) & 0xFFu) ? ((particle.color >> 24) & 0xFFu) : 255u;
     const auto color = (particle.color & 0x00FFFFFFu) |
@@ -195,13 +195,10 @@ void drawParticle(void* screen, void* tess, void* material,
     const float y = particle.pos.y - camY;
     const float z = particle.pos.z - camZ;
     const float s = particle.size;
-    g_tessBegin(tess, nullptr, 4, 6, 0);
     g_tessColor(tess, r, g, b, a);
     g_tessVertex(tess, x - s, y, z); g_tessVertex(tess, x + s, y, z);
     g_tessVertex(tess, x, y - s, z); g_tessVertex(tess, x, y + s, z);
     g_tessVertex(tess, x, y, z - s); g_tessVertex(tess, x, y, z + s);
-    alignas(8) char renderData[0x58]{};
-    g_renderMesh(screen, tess, material, renderData);
 }
 
 void renderParticles(void* levelRenderer, void* screen) {
@@ -272,9 +269,12 @@ void renderParticles(void* levelRenderer, void* screen) {
     if (!validPtr(tess) || !validPtr(*reinterpret_cast<void**>(material))) return;
     ScopedWhiteShaderColor shader(screen);
     if (!shader) return;
+    g_tessBegin(tess, nullptr, 4, static_cast<int>(snapshot.size() * 6), 0);
     for (const auto& particle : snapshot) {
-        drawParticle(screen, tess, material, particle, camX, camY, camZ);
+        drawParticleVertices(tess, particle, camX, camY, camZ);
     }
+    alignas(8) char renderData[0x58]{};
+    g_renderMesh(screen, tess, material, renderData);
 }
 
 void renderHook(void* levelRenderer, void* screen, void* view) {
