@@ -35,6 +35,10 @@ struct AABB { Vec3 min, max; };
 struct ActorEntry { void* actor; float distanceSquared; };
 struct NativeVector { ActorEntry* begin; ActorEntry* end; ActorEntry* capacityEnd; };
 using FetchNearbyFn = NativeVector (*)(void*, const Vec3&, int);
+static_assert(sizeof(Vec3) == 0x0C);
+static_assert(sizeof(AABB) == 0x18);
+static_assert(sizeof(ActorEntry) == 0x10);
+static_assert(sizeof(NativeVector) == 0x18);
 
 constexpr std::size_t kActorStateVector = 0x230;
 constexpr std::size_t kAabbComponentOffset = 8;
