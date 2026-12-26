@@ -115,7 +115,7 @@ void registerModules() {
     }
     {
         pl::modmenu::ModuleBuilder b(std::string(kModuleIds[EnchantedAppleColor]), "Enchanted Apple Color");
-        b.modId(kModId).description("Цвет текстуры самого зачарованного золотого яблока.")
+        b.modId(kModId).description("Цвет самого зачарованного золотого яблока при отрисовке предмета.")
             .defaultEnabled(false)
             .config("color", "Цвет яблока", ConfigType::Color, "#A66BFF")
             .onToggle([](std::string_view, bool v) {
@@ -129,7 +129,7 @@ void registerModules() {
     }
     {
         pl::modmenu::ModuleBuilder b(std::string(kModuleIds[GoldenAppleColor]), "Golden Apple Color");
-        b.modId(kModId).description("Цвет текстуры самого обычного золотого яблока.")
+        b.modId(kModId).description("Цвет самого обычного золотого яблока при отрисовке предмета.")
             .defaultEnabled(false)
             .config("color", "Цвет яблока", ConfigType::Color, "#FFC94D")
             .onToggle([](std::string_view, bool v) {
