@@ -138,11 +138,20 @@ bool attackHook(void* mode, void* target, bool predictiveSound, const void* hitP
     for (int i = 0; i < count; ++i) {
         const float angle = randomRange(0.f, 6.2831853f);
         const float speed = randomRange(1.0f, 3.2f) * intensity;
-        const Vec3 velocity{
-            std::cos(angle) * speed,
-            randomRange(0.7f, 2.4f) * intensity,
-            std::sin(angle) * speed
-        };
+        Vec3 velocity{};
+        if (style == 0) {
+            velocity = {std::cos(angle) * speed, randomRange(0.7f, 2.4f) * intensity,
+                        std::sin(angle) * speed};
+        } else if (style == 1) {
+            velocity = {randomRange(-0.45f, 0.45f), randomRange(2.0f, 4.0f) * intensity,
+                        randomRange(-0.45f, 0.45f)};
+        } else if (style == 2) {
+            velocity = {std::cos(angle) * speed, randomRange(-0.15f, 0.15f),
+                        std::sin(angle) * speed};
+        } else {
+            velocity = {std::cos(angle) * speed * 1.6f, randomRange(-0.5f, 2.8f) * intensity,
+                        std::sin(angle) * speed * 1.6f};
+        }
         addParticle(origin, velocity, randomRange(0.35f, 0.8f), randomRange(0.035f, 0.075f), color);
     }
     return result;
