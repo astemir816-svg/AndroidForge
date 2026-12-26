@@ -116,7 +116,7 @@ private:
     std::array<float, 4> saved_{};
 };
 
-void drawBox(void* tess, void* material,
+void drawBox(void* screen, void* tess, void* material,
              float x, float y, float z, float camX, float camY, float camZ,
              std::uint32_t color) {
     const float r = ((color >> 16) & 0xFF) / 255.f;
@@ -194,7 +194,7 @@ void drawBlockOutline(void* levelRenderer, void* screen) {
             const auto layerAlpha = static_cast<std::uint32_t>(alpha / (i + 1));
             layerColor = (color & 0x00FFFFFFu) | (layerAlpha << 24);
         }
-        drawBox(tess, material, x - pad, y - pad, z - pad,
+        drawBox(screen, tess, material, x - pad, y - pad, z - pad,
                 camX, camY, camZ, layerColor);
     }
 }
