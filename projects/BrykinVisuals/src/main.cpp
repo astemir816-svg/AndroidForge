@@ -3,6 +3,7 @@
 #include "features/time_changer.hpp"
 #include "features/block_outline.hpp"
 #include "features/player_outline.hpp"
+#include "features/particles.hpp"
 #include <charconv>
 
 #include <array>
@@ -36,7 +37,23 @@ void registerModules() {
             .config("color", "Цвет", ConfigType::Color, "#FF4D8D")
             .config("style", "Тип эффекта", ConfigType::Radio, "0", "0", "3")
             .config("intensity", "Интенсивность", ConfigType::SliderFloat, "1.0", "0.1", "3.0")
-            .onToggle([](std::string_view, bool v) { g_enabled[HitEffects].store(v); })
+            .onToggle([](std::string_view, bool v) {
+                g_enabled[HitEffects].store(v);
+                brykin::particles::setHitEnabled(v);
+            })
+            .onConfigChanged([](std::string_view, std::string_view key, std::string_view value) {
+                if (key == "color") {
+                    brykin::particles::setHitColor(value);
+                } else if (key == "style") {
+                    int number = 0;
+                    const auto result = std::from_chars(value.data(), value.data() + value.size(), number);
+                    if (result.ec == std::errc{}) brykin::particles::setHitStyle(number);
+                } else if (key == "intensity") {
+                    float number = 1.f;
+                    const auto result = std::from_chars(value.data(), value.data() + value.size(), number);
+                    if (result.ec == std::errc{}) brykin::particles::setHitIntensity(number);
+                }
+            })
             .registerModule();
     }
     {
@@ -72,7 +89,27 @@ void registerModules() {
             .config("style", "Тип частиц", ConfigType::Radio, "0", "0", "3")
             .config("amount", "Количество", ConfigType::SliderInt, "20", "1", "100")
             .config("distance", "Дальность", ConfigType::SliderFloat, "16", "4", "48")
-            .onToggle([](std::string_view, bool v) { g_enabled[WorldParticles].store(v); })
+            .onToggle([](std::string_view, bool v) {
+                g_enabled[WorldParticles].store(v);
+                brykin::particles::setWorldEnabled(v);
+            })
+            .onConfigChanged([](std::string_view, std::string_view key, std::string_view value) {
+                if (key == "color") {
+                    brykin::particles::setWorldColor(value);
+                } else if (key == "style") {
+                    int number = 0;
+                    const auto result = std::from_chars(value.data(), value.data() + value.size(), number);
+                    if (result.ec == std::errc{}) brykin::particles::setWorldStyle(number);
+                } else if (key == "amount") {
+                    int number = 20;
+                    const auto result = std::from_chars(value.data(), value.data() + value.size(), number);
+                    if (result.ec == std::errc{}) brykin::particles::setWorldAmount(number);
+                } else if (key == "distance") {
+                    float number = 16.f;
+                    const auto result = std::from_chars(value.data(), value.data() + value.size(), number);
+                    if (result.ec == std::errc{}) brykin::particles::setWorldDistance(number);
+                }
+            })
             .registerModule();
     }
     {
@@ -153,6 +190,7 @@ public:
         const bool timeReady = brykin::time_changer::initialize();
         const bool blockOutlineReady = brykin::block_outline::initialize();
         const bool playerOutlineReady = brykin::player_outline::initialize();
+        const bool particlesReady = brykin::particles::initialize();
         context.logger().info(timeReady
             ? "Brykin Visuals: Time Changer hooks resolved for the verified target build."
             : "Brykin Visuals: Time Changer unavailable; target build/signatures did not verify.");
@@ -162,6 +200,9 @@ public:
         context.logger().info(playerOutlineReady
             ? "Brykin Visuals: Player Outline hooks resolved for the verified target build."
             : "Brykin Visuals: Player Outline unavailable; required signatures did not resolve.");
+        context.logger().info(particlesReady
+            ? "Brykin Visuals: particle hooks resolved for the verified target build."
+            : "Brykin Visuals: particle effects unavailable; required signatures did not resolve.");
         context.logger().info("Brykin Visuals configuration modules registered.");
         return true;
     }
@@ -174,10 +215,13 @@ public:
         brykin::time_changer::setEnabled(false);
         brykin::block_outline::setEnabled(false);
         brykin::player_outline::setEnabled(false);
+        brykin::particles::setHitEnabled(false);
+        brykin::particles::setWorldEnabled(false);
         context.logger().info("Brykin Visuals disabled.");
         return true;
     }
     bool unload(pl::mod::ModContext& context) {
+        brykin::particles::shutdown();
         brykin::player_outline::shutdown();
         brykin::block_outline::shutdown();
         brykin::time_changer::shutdown();
