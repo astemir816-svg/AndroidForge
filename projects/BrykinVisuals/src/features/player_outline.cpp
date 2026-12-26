@@ -84,7 +84,7 @@ std::atomic_bool g_glow{true};
 std::atomic_int g_color{0x00FFB347};
 std::atomic<float> g_thickness{1.5f};
 std::atomic<void*> g_localPlayer{nullptr};
-bool g_installed = false;
+std::atomic_bool g_installed{false};
 std::mutex g_cacheMutex;
 std::vector<AABB> g_cachedBoxes;
 std::int64_t g_lastQueryNs = 0;
