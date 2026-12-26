@@ -338,6 +338,11 @@ void shutdown() {
 void setHitEnabled(bool enabled) {
     if (enabled && !g_installed) initialize();
     g_hitEnabled.store(enabled && g_installed, std::memory_order_relaxed);
+    if (!g_hitEnabled.load(std::memory_order_relaxed) &&
+        !g_worldEnabled.load(std::memory_order_relaxed)) {
+        std::lock_guard lock(g_particleMutex);
+        g_particles.clear();
+    }
 }
 void setHitColor(std::string_view hex) {
     if (!hex.empty() && hex.front() == '#') hex.remove_prefix(1);
@@ -355,6 +360,11 @@ void setHitIntensity(float value) {
 void setWorldEnabled(bool enabled) {
     if (enabled && !g_installed) initialize();
     g_worldEnabled.store(enabled && g_installed, std::memory_order_relaxed);
+    if (!g_hitEnabled.load(std::memory_order_relaxed) &&
+        !g_worldEnabled.load(std::memory_order_relaxed)) {
+        std::lock_guard lock(g_particleMutex);
+        g_particles.clear();
+    }
 }
 void setWorldColor(std::string_view hex) {
     if (!hex.empty() && hex.front() == '#') hex.remove_prefix(1);
