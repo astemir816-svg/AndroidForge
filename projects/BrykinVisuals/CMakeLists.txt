@@ -17,7 +17,6 @@ add_library(BrykinVisuals SHARED
     src/main.cpp
     src/features/time_changer.cpp
     src/features/block_outline.cpp
-    src/features/player_outline.cpp
     src/features/particles.cpp
     src/features/apple_colors.cpp
 )
