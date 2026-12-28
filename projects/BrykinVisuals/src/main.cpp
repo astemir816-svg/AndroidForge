@@ -15,7 +15,8 @@
 #include <string_view>
 
 namespace {
-constexpr const char* kModId = "brykin_visuals";
+// Preloader derives the owning mod ID from the installed folder name.
+constexpr const char* kModId = "BrykinVisuals";
 
 bool parseFloat(std::string_view value, float& output) {
     std::string copy(value);
