@@ -68,7 +68,7 @@ bool registerModules(std::string_view ownerId) {
     }
     {
         pl::modmenu::ModuleBuilder b(std::string(kModuleIds[TimeChanger]), "Time Changer");
-        b.modId(kModId).description("Настройка времени суток.")
+        b.modId(std::string(ownerId)).description("Настройка времени суток.")
             .defaultEnabled(false)
             .config("mode", "Режим", ConfigType::Radio, "0", "0", "4")
             .config("manual_time", "Ручное время", ConfigType::SliderInt, "6000", "0", "23999")
@@ -94,7 +94,7 @@ bool registerModules(std::string_view ownerId) {
     }
     {
         pl::modmenu::ModuleBuilder b(std::string(kModuleIds[WorldParticles]), "World Particles");
-        b.modId(kModId).description("Декоративные частицы окружающего мира.")
+        b.modId(std::string(ownerId)).description("Декоративные частицы окружающего мира.")
             .defaultEnabled(false)
             .config("color", "Цвет", ConfigType::Color, "#66CCFF")
             .config("style", "Тип частиц", ConfigType::Radio, "0", "0", "3")
@@ -125,7 +125,7 @@ bool registerModules(std::string_view ownerId) {
     }
     {
         pl::modmenu::ModuleBuilder b(std::string(kModuleIds[EnchantedAppleColor]), "Enchanted Apple Color");
-        b.modId(kModId).description("Цвет самого зачарованного золотого яблока при отрисовке предмета.")
+        b.modId(std::string(ownerId)).description("Цвет самого зачарованного золотого яблока при отрисовке предмета.")
             .defaultEnabled(false)
             .config("color", "Цвет яблока", ConfigType::Color, "#A66BFF")
             .onToggle([](std::string_view, bool v) {
@@ -140,7 +140,7 @@ bool registerModules(std::string_view ownerId) {
     }
     {
         pl::modmenu::ModuleBuilder b(std::string(kModuleIds[GoldenAppleColor]), "Golden Apple Color");
-        b.modId(kModId).description("Цвет самого обычного золотого яблока при отрисовке предмета.")
+        b.modId(std::string(ownerId)).description("Цвет самого обычного золотого яблока при отрисовке предмета.")
             .defaultEnabled(false)
             .config("color", "Цвет яблока", ConfigType::Color, "#FFC94D")
             .onToggle([](std::string_view, bool v) {
@@ -155,7 +155,7 @@ bool registerModules(std::string_view ownerId) {
     }
     {
         pl::modmenu::ModuleBuilder b(std::string(kModuleIds[BlockOutline]), "Block Outline");
-        b.modId(kModId).description("Цветная обводка блока, на который направлен взгляд.")
+        b.modId(std::string(ownerId)).description("Цветная обводка блока, на который направлен взгляд.")
             .defaultEnabled(false)
             .config("color", "Цвет", ConfigType::Color, "#42E8C5")
             .config("glow", "Свечение", ConfigType::Toggle, "true")
@@ -184,7 +184,7 @@ bool registerModules(std::string_view ownerId) {
     }
     {
         pl::modmenu::ModuleBuilder b(std::string(kModuleIds[PlayerOutline]), "Player Outline");
-        b.modId(kModId).description("Обводка игроков; отображение сквозь блоки не предусмотрено.")
+        b.modId(std::string(ownerId)).description("Обводка игроков; отображение сквозь блоки не предусмотрено.")
             .defaultEnabled(false)
             .config("color", "Цвет", ConfigType::Color, "#FFB347")
             .config("glow", "Свечение", ConfigType::Toggle, "true")
