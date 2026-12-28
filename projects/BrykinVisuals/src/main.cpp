@@ -15,9 +15,6 @@
 #include <string_view>
 
 namespace {
-// Preloader derives the owning mod ID from the installed folder name.
-constexpr const char* kModId = "BrykinVisuals";
-
 bool parseFloat(std::string_view value, float& output) {
     std::string copy(value);
     char* end = nullptr;
@@ -40,11 +37,12 @@ constexpr std::array<std::string_view, ModuleCount> kModuleIds = {
 };
 std::array<std::atomic_bool, ModuleCount> g_enabled{};
 
-void registerModules() {
+bool registerModules(std::string_view ownerId) {
     using pl::modmenu::ConfigType;
+    bool allRegistered = true;
     {
         pl::modmenu::ModuleBuilder b(std::string(kModuleIds[HitEffects]), "Hit Effects");
-        b.modId(kModId).description("Настройка визуальных частиц при попадании.")
+        b.modId(std::string(ownerId)).description("Настройка визуальных частиц при попадании.")
             .defaultEnabled(false)
             .config("color", "Цвет", ConfigType::Color, "#FF4D8D")
             .config("style", "Тип эффекта", ConfigType::Radio, "0", "0", "3")
@@ -65,7 +63,8 @@ void registerModules() {
                     if (parseFloat(value, number)) brykin::particles::setHitIntensity(number);
                 }
             })
-            .registerModule();
+            ;
+        allRegistered = b.registerModule() && allRegistered;
     }
     {
         pl::modmenu::ModuleBuilder b(std::string(kModuleIds[TimeChanger]), "Time Changer");
@@ -90,7 +89,8 @@ void registerModules() {
                     brykin::time_changer::setSmooth(value == "true" || value == "1");
                 }
             })
-            .registerModule();
+            ;
+        allRegistered = b.registerModule() && allRegistered;
     }
     {
         pl::modmenu::ModuleBuilder b(std::string(kModuleIds[WorldParticles]), "World Particles");
@@ -120,7 +120,8 @@ void registerModules() {
                     if (parseFloat(value, number)) brykin::particles::setWorldDistance(number);
                 }
             })
-            .registerModule();
+            ;
+        allRegistered = b.registerModule() && allRegistered;
     }
     {
         pl::modmenu::ModuleBuilder b(std::string(kModuleIds[EnchantedAppleColor]), "Enchanted Apple Color");
@@ -134,7 +135,8 @@ void registerModules() {
             .onConfigChanged([](std::string_view, std::string_view key, std::string_view value) {
                 if (key == "color") brykin::apple_colors::setEnchantedColor(value);
             })
-            .registerModule();
+            ;
+        allRegistered = b.registerModule() && allRegistered;
     }
     {
         pl::modmenu::ModuleBuilder b(std::string(kModuleIds[GoldenAppleColor]), "Golden Apple Color");
@@ -148,7 +150,8 @@ void registerModules() {
             .onConfigChanged([](std::string_view, std::string_view key, std::string_view value) {
                 if (key == "color") brykin::apple_colors::setGoldenColor(value);
             })
-            .registerModule();
+            ;
+        allRegistered = b.registerModule() && allRegistered;
     }
     {
         pl::modmenu::ModuleBuilder b(std::string(kModuleIds[BlockOutline]), "Block Outline");
@@ -176,7 +179,8 @@ void registerModules() {
                     if (parseFloat(value, number)) brykin::block_outline::setThickness(number);
                 }
             })
-            .registerModule();
+            ;
+        allRegistered = b.registerModule() && allRegistered;
     }
     {
         pl::modmenu::ModuleBuilder b(std::string(kModuleIds[PlayerOutline]), "Player Outline");
@@ -199,14 +203,15 @@ void registerModules() {
                     if (parseFloat(value, number)) brykin::player_outline::setThickness(number);
                 }
             })
-            .registerModule();
+            ;
+        allRegistered = b.registerModule() && allRegistered;
     }
+    return allRegistered;
 }
 
 class BrykinVisualsMod {
 public:
     bool load(pl::mod::ModContext& context) {
-        registerModules();
         const bool timeReady = brykin::time_changer::initialize();
         const bool blockOutlineReady = brykin::block_outline::initialize();
         const bool playerOutlineReady = brykin::player_outline::initialize();
@@ -227,10 +232,15 @@ public:
         context.logger().info(appleColorsReady
             ? "Brykin Visuals: apple item tint hooks resolved for the verified target build."
             : "Brykin Visuals: apple item tint unavailable; required signatures did not resolve.");
-        context.logger().info("Brykin Visuals configuration modules registered.");
         return true;
     }
     bool enable(pl::mod::ModContext& context) {
+        if (!registerModules(context.id())) {
+            context.logger().error("Brykin Visuals: one or more Mod Menu modules failed to register (owner ID: {}).", context.id());
+            for (auto id : kModuleIds) pl::modmenu::unregisterModule(id);
+            return false;
+        }
+        context.logger().info("Brykin Visuals: all seven Mod Menu modules registered (owner ID: {}).", context.id());
         brykin::particles::setHitEnabled(g_enabled[HitEffects].load());
         brykin::time_changer::setEnabled(g_enabled[TimeChanger].load());
         brykin::particles::setWorldEnabled(g_enabled[WorldParticles].load());
@@ -249,7 +259,8 @@ public:
         brykin::particles::setWorldEnabled(false);
         brykin::apple_colors::setGoldenEnabled(false);
         brykin::apple_colors::setEnchantedEnabled(false);
-        context.logger().info("Brykin Visuals disabled.");
+        for (auto id : kModuleIds) pl::modmenu::unregisterModule(id);
+        context.logger().info("Brykin Visuals disabled; Mod Menu modules unregistered.");
         return true;
     }
     bool unload(pl::mod::ModContext& context) {
