@@ -39,7 +39,7 @@ std::array<bool, ModuleCount> g_ready{};
 bool registerModules(std::string_view ownerId) {
     using pl::modmenu::ConfigType;
     bool allRegistered = true;
-    if (g_ready[HitEffects]) {
+    {
         pl::modmenu::ModuleBuilder b(std::string(kModuleIds[HitEffects]), "Hit Effects");
         b.modId(std::string(ownerId)).description("Настройка визуальных частиц при попадании.")
             .defaultEnabled(false)
@@ -65,7 +65,7 @@ bool registerModules(std::string_view ownerId) {
             ;
         allRegistered = b.registerModule() && allRegistered;
     }
-    if (g_ready[TimeChanger]) {
+    {
         pl::modmenu::ModuleBuilder b(std::string(kModuleIds[TimeChanger]), "Time Changer");
         b.modId(std::string(ownerId)).description("Настройка времени суток.")
             .defaultEnabled(false)
@@ -91,7 +91,7 @@ bool registerModules(std::string_view ownerId) {
             ;
         allRegistered = b.registerModule() && allRegistered;
     }
-    if (g_ready[WorldParticles]) {
+    {
         pl::modmenu::ModuleBuilder b(std::string(kModuleIds[WorldParticles]), "World Particles");
         b.modId(std::string(ownerId)).description("Декоративные частицы окружающего мира.")
             .defaultEnabled(false)
@@ -122,7 +122,7 @@ bool registerModules(std::string_view ownerId) {
             ;
         allRegistered = b.registerModule() && allRegistered;
     }
-    if (g_ready[EnchantedAppleColor]) {
+    {
         pl::modmenu::ModuleBuilder b(std::string(kModuleIds[EnchantedAppleColor]), "Enchanted Apple Color");
         b.modId(std::string(ownerId)).description("Цвет самого зачарованного золотого яблока при отрисовке предмета.")
             .defaultEnabled(false)
@@ -137,7 +137,7 @@ bool registerModules(std::string_view ownerId) {
             ;
         allRegistered = b.registerModule() && allRegistered;
     }
-    if (g_ready[GoldenAppleColor]) {
+    {
         pl::modmenu::ModuleBuilder b(std::string(kModuleIds[GoldenAppleColor]), "Golden Apple Color");
         b.modId(std::string(ownerId)).description("Цвет самого обычного золотого яблока при отрисовке предмета.")
             .defaultEnabled(false)
@@ -152,7 +152,7 @@ bool registerModules(std::string_view ownerId) {
             ;
         allRegistered = b.registerModule() && allRegistered;
     }
-    if (g_ready[BlockOutline]) {
+    {
         pl::modmenu::ModuleBuilder b(std::string(kModuleIds[BlockOutline]), "Block Outline");
         b.modId(std::string(ownerId)).description("Цветная обводка блока, на который направлен взгляд.")
             .defaultEnabled(false)
@@ -212,12 +212,8 @@ public:
         return true;
     }
     bool enable(pl::mod::ModContext& context) {
-        bool anyReady = false;
-        for (bool ready : g_ready) anyReady = anyReady || ready;
-        if (!anyReady) {
-            context.logger().error("Brykin Visuals: no visual module passed target-build/signature checks; refusing to register non-working switches.");
-            return false;
-        }
+        // Keep the Mod Menu entries visible even when an individual game hook
+        // cannot be resolved. Hook readiness controls feature availability, not UI registration.
         if (!registerModules(context.id())) {
             context.logger().error("Brykin Visuals: one or more available Mod Menu modules failed to register (owner ID: {}).", context.id());
             for (auto id : kModuleIds) pl::modmenu::unregisterModule(id);
