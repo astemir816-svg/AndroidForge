@@ -34,11 +34,12 @@ constexpr std::array<std::string_view, ModuleCount> kModuleIds = {
     "brykin_visuals.golden_apple_color", "brykin_visuals.block_outline"
 };
 std::array<std::atomic_bool, ModuleCount> g_enabled{};
+std::array<bool, ModuleCount> g_ready{};
 
 bool registerModules(std::string_view ownerId) {
     using pl::modmenu::ConfigType;
     bool allRegistered = true;
-    {
+    if (g_ready[HitEffects]) {
         pl::modmenu::ModuleBuilder b(std::string(kModuleIds[HitEffects]), "Hit Effects");
         b.modId(std::string(ownerId)).description("Настройка визуальных частиц при попадании.")
             .defaultEnabled(false)
@@ -64,7 +65,7 @@ bool registerModules(std::string_view ownerId) {
             ;
         allRegistered = b.registerModule() && allRegistered;
     }
-    {
+    if (g_ready[TimeChanger]) {
         pl::modmenu::ModuleBuilder b(std::string(kModuleIds[TimeChanger]), "Time Changer");
         b.modId(std::string(ownerId)).description("Настройка времени суток.")
             .defaultEnabled(false)
@@ -90,7 +91,7 @@ bool registerModules(std::string_view ownerId) {
             ;
         allRegistered = b.registerModule() && allRegistered;
     }
-    {
+    if (g_ready[WorldParticles]) {
         pl::modmenu::ModuleBuilder b(std::string(kModuleIds[WorldParticles]), "World Particles");
         b.modId(std::string(ownerId)).description("Декоративные частицы окружающего мира.")
             .defaultEnabled(false)
@@ -121,7 +122,7 @@ bool registerModules(std::string_view ownerId) {
             ;
         allRegistered = b.registerModule() && allRegistered;
     }
-    {
+    if (g_ready[EnchantedAppleColor]) {
         pl::modmenu::ModuleBuilder b(std::string(kModuleIds[EnchantedAppleColor]), "Enchanted Apple Color");
         b.modId(std::string(ownerId)).description("Цвет самого зачарованного золотого яблока при отрисовке предмета.")
             .defaultEnabled(false)
@@ -136,7 +137,7 @@ bool registerModules(std::string_view ownerId) {
             ;
         allRegistered = b.registerModule() && allRegistered;
     }
-    {
+    if (g_ready[GoldenAppleColor]) {
         pl::modmenu::ModuleBuilder b(std::string(kModuleIds[GoldenAppleColor]), "Golden Apple Color");
         b.modId(std::string(ownerId)).description("Цвет самого обычного золотого яблока при отрисовке предмета.")
             .defaultEnabled(false)
@@ -151,7 +152,7 @@ bool registerModules(std::string_view ownerId) {
             ;
         allRegistered = b.registerModule() && allRegistered;
     }
-    {
+    if (g_ready[BlockOutline]) {
         pl::modmenu::ModuleBuilder b(std::string(kModuleIds[BlockOutline]), "Block Outline");
         b.modId(std::string(ownerId)).description("Цветная обводка блока, на который направлен взгляд.")
             .defaultEnabled(false)
@@ -190,6 +191,12 @@ public:
         const bool blockOutlineReady = brykin::block_outline::initialize();
         const bool particlesReady = brykin::particles::initialize();
         const bool appleColorsReady = brykin::apple_colors::initialize();
+        g_ready[HitEffects] = particlesReady;
+        g_ready[TimeChanger] = timeReady;
+        g_ready[WorldParticles] = particlesReady;
+        g_ready[EnchantedAppleColor] = appleColorsReady;
+        g_ready[GoldenAppleColor] = appleColorsReady;
+        g_ready[BlockOutline] = blockOutlineReady;
         context.logger().info(timeReady
             ? "Brykin Visuals: Time Changer hooks resolved for the verified target build."
             : "Brykin Visuals: Time Changer unavailable; target build/signatures did not verify.");
@@ -205,12 +212,18 @@ public:
         return true;
     }
     bool enable(pl::mod::ModContext& context) {
+        bool anyReady = false;
+        for (bool ready : g_ready) anyReady = anyReady || ready;
+        if (!anyReady) {
+            context.logger().error("Brykin Visuals: no visual module passed target-build/signature checks; refusing to register non-working switches.");
+            return false;
+        }
         if (!registerModules(context.id())) {
-            context.logger().error("Brykin Visuals: one or more Mod Menu modules failed to register (owner ID: {}).", context.id());
+            context.logger().error("Brykin Visuals: one or more available Mod Menu modules failed to register (owner ID: {}).", context.id());
             for (auto id : kModuleIds) pl::modmenu::unregisterModule(id);
             return false;
         }
-        context.logger().info("Brykin Visuals: all six Mod Menu modules registered (owner ID: {}).", context.id());
+        context.logger().info("Brykin Visuals: only modules with verified hooks were registered (owner ID: {}).", context.id());
         brykin::particles::setHitEnabled(g_enabled[HitEffects].load());
         brykin::time_changer::setEnabled(g_enabled[TimeChanger].load());
         brykin::particles::setWorldEnabled(g_enabled[WorldParticles].load());
